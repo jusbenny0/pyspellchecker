@@ -3,6 +3,7 @@
 import contextlib
 import functools
 import gzip
+import io
 import re
 import typing
 import warnings
@@ -83,22 +84,6 @@ def ensure_unicode(value: KeyT, encoding: str = "utf-8") -> str:
 
 
 @contextlib.contextmanager
-def __gzip_read(filename: PathOrStr, mode: str = "rb", encoding: str = "UTF-8") -> typing.Generator[KeyT, None, None]:
-    """Read a gzip file, decoding the output correctly.
-
-    Args:
-        filename (str): The filename to open
-        mode (str): The mode to read the data
-        encoding (str): The file encoding to use
-
-    Yields:
-        str: The string data from the gzip file read
-    """
-    with gzip.open(filename, mode=mode, encoding=encoding) as fobj:
-        yield fobj.read()
-
-
-@contextlib.contextmanager
 def load_file(filename: PathOrStr, encoding: str) -> typing.Generator[KeyT, None, None]:
     """Read all the data from a gzip or text file.
 
@@ -109,15 +94,14 @@ def load_file(filename: PathOrStr, encoding: str) -> typing.Generator[KeyT, None
     Yields:
         str: The string data from the file read
     """
-    if isinstance(filename, Path):
-        filename = str(filename)
-
-    if filename[-3:].lower() == ".gz":
-        with __gzip_read(filename, mode="rt", encoding=encoding) as data:
-            yield data
-    else:
-        with open(filename, encoding=encoding) as fobj:
-            yield fobj.read()
+    with open(filename, "rb") as source:
+        # Export chooses compression independently of the filename.
+        if source.peek(2).startswith(b"\x1f\x8b"):
+            with gzip.open(source, "rt", encoding=encoding) as text:
+                yield text.read()
+        else:
+            with io.TextIOWrapper(source, encoding=encoding) as text:
+                yield text.read()
 
 
 def write_file(filepath: PathOrStr, encoding: str, gzipped: bool, data: str) -> None:

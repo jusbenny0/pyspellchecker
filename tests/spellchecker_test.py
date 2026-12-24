@@ -395,6 +395,20 @@ class TestSpellChecker(unittest.TestCase):
 
         os.remove(new_filepath)
 
+    def test_import_export_without_matching_gzip_suffix(self):
+        """Reload a dictionary when the filename does not indicate its compression."""
+        spell = SpellChecker(language=None)
+        spell.word_frequency.load_text("café café crème")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for filename, options in (("dictionary.json", {}), ("dictionary.json.gz", {"gzipped": False})):
+                with self.subTest(filename=filename):
+                    filepath = Path(tmpdir) / filename
+                    spell.export(filepath, **options)
+
+                    restored = SpellChecker(language=None, local_dictionary=filepath)
+                    self.assertEqual(restored.word_frequency.dictionary, {"café": 2, "crème": 1})
+
     def test_capitalization_when_case_sensitive_defaults_to_false(self):
         """test that capitalization doesn't affect in comparisons"""
         spell = SpellChecker(language=None)

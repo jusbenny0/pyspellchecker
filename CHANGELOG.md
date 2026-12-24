@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Fix: Detect gzip compression when loading custom dictionaries regardless of their filename
 * Add Python 3.15 support
 * Lint with `ruff check` in CI, including Google-style docstring rules
 * Documentation fixes: complete language list, `word_usage_frequency` in the README, corrected quickstart examples
